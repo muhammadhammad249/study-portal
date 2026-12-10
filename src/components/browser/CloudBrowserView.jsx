@@ -55,6 +55,7 @@ export default function CloudBrowserView({
           startDate,
           endDate,
           excludeDate: slot?.date,
+          excludeTime: slot?.time,
         }),
       });
       const data = await res.json();

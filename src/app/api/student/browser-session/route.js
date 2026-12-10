@@ -10,9 +10,17 @@ import Session from "@/models/Session";
 
 const SLOT_TIMES = ["08:20 AM", "09:14 AM", "10:42 AM", "12:15 PM", "02:18 PM", "03:35 PM"];
 
-function generateAutomatedSlot({ centres, startDate, endDate, excludeDate }) {
+function generateAutomatedSlot({
+  centres,
+  startDate,
+  endDate,
+  excludeDate,
+  excludeTime,
+}) {
   const start = startDate ? new Date(startDate) : new Date();
-  const end = endDate ? new Date(endDate) : new Date(start.getTime() + 14 * 86400000);
+  const end = endDate
+    ? new Date(endDate)
+    : new Date(start.getTime() + 14 * 86400000);
 
   const safeStart = Number.isNaN(start.getTime()) ? new Date() : start;
   const safeEnd =
@@ -20,31 +28,38 @@ function generateAutomatedSlot({ centres, startDate, endDate, excludeDate }) {
       ? new Date(safeStart.getTime() + 14 * 86400000)
       : end;
 
-  const totalDays = Math.max(
-    1,
-    Math.floor((safeEnd.getTime() - safeStart.getTime()) / 86400000)
+  const rawDays = Math.floor(
+    (safeEnd.getTime() - safeStart.getTime()) / 86400000
   );
+  // If user left From === To (single day) and clicks "Find another date", search up to 21 days ahead
+  const effectiveDays = rawDays >= 2 ? rawDays : 21;
 
-  // Pick a date within the user's selected range (avoiding Sunday if possible)
-  let chosen = new Date(safeStart.getTime());
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const offset =
-      totalDays <= 1 ? 0 : Math.floor(Math.random() * (totalDays + 1));
+  // Build candidate dates in range that are not Sunday and not excludeDate
+  const candidates = [];
+  for (let offset = 0; offset <= effectiveDays; offset++) {
     const candidate = new Date(safeStart.getTime() + offset * 86400000);
     const iso = candidate.toISOString().slice(0, 10);
-    if (candidate.getDay() !== 0 && iso !== excludeDate) {
-      chosen = candidate;
-      break;
+    if (iso !== excludeDate && candidate.getUTCDay() !== 0) {
+      candidates.push(candidate);
     }
-    chosen = candidate;
   }
+
+  // Fallback if all candidates were Sunday
+  if (candidates.length === 0) {
+    const base = excludeDate ? new Date(`${excludeDate}T00:00:00.000Z`) : safeStart;
+    candidates.push(new Date(base.getTime() + 86400000));
+  }
+
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
 
   const centre =
     centres && centres.length > 0
       ? centres[Math.floor(Math.random() * centres.length)]
       : { name: "London (Barking)", postcode: "IG11 8UT" };
 
-  const time = SLOT_TIMES[Math.floor(Math.random() * SLOT_TIMES.length)];
+  const availableTimes = SLOT_TIMES.filter((t) => t !== excludeTime);
+  const timePool = availableTimes.length > 0 ? availableTimes : SLOT_TIMES;
+  const time = timePool[Math.floor(Math.random() * timePool.length)];
   const reference = `DVSA-${Math.floor(100000 + Math.random() * 900000)}`;
 
   return {
@@ -54,6 +69,7 @@ function generateAutomatedSlot({ centres, startDate, endDate, excludeDate }) {
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: "UTC",
     }),
     time,
     centreName: centre.name,
@@ -91,6 +107,7 @@ export async function POST(request) {
       startDate,
       endDate,
       excludeDate: body.excludeDate,
+      excludeTime: body.excludeTime,
     });
 
     const sessionLabel =
