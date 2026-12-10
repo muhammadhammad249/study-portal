@@ -10,10 +10,6 @@ async function CloudSessionContent({ params }) {
   const { uniqueToken } = await params;
   const currentUser = await getCurrentUser();
 
-  if (!currentUser) {
-    redirect("/login");
-  }
-
   if (!uniqueToken) {
     redirect("/browser");
   }

@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import ContactClient from "@/components/student/ContactClient";
 
@@ -11,10 +10,6 @@ export const metadata = {
 
 async function ContactContent() {
   const currentUser = await getCurrentUser();
-
-  if (!currentUser) {
-    redirect("/login");
-  }
 
   return (
     <ContactClient

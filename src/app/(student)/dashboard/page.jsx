@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import Application from '@/models/Application';
@@ -10,9 +9,6 @@ export const instant = false;
 
 export default async function StudentDashboardPage() {
   const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    redirect('/login');
-  }
 
   await connectDB();
 

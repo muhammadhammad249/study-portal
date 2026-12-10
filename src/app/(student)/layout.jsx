@@ -1,14 +1,9 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import Navbar from "@/components/student/Navbar";
 
 async function StudentLayoutContent({ children }) {
   const user = await getCurrentUser();
-
-  if (!user) {
-    redirect("/login");
-  }
 
   return (
     <div className="min-h-screen bg-[#09090B] text-white">

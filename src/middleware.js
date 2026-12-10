@@ -7,35 +7,22 @@ export async function middleware(request) {
   const user = token ? await verifyToken(token) : null;
 
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/register');
-  const isStudentRoute =
-    pathname.startsWith('/dashboard') ||
-    pathname.startsWith('/demo-form') ||
-    pathname.startsWith('/session');
   const isAdminRoute = pathname.startsWith('/admin');
 
-  // 1. Agar user logged in hai aur login/register page kholta hai
-  if (isAuthPage && user) {
-    const target = user.role === 'ADMIN' ? '/admin' : '/dashboard';
+  // Redirect legacy /login or /register requests directly to dashboard
+  if (isAuthPage) {
+    const target = user?.role === 'ADMIN' ? '/admin' : '/dashboard';
     return NextResponse.redirect(new URL(target, request.url));
   }
 
-  // 2. Agar user logged in nahi hai aur protected route access kare
-  if ((isStudentRoute || isAdminRoute) && !user) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-
-  // 3. Role-based access control
-  if (isAdminRoute && user?.role !== 'ADMIN') {
+  // Role-based access control for admin routes
+  if (isAdminRoute && user && user.role !== 'ADMIN') {
     return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
-
-  if (isStudentRoute && user?.role === 'ADMIN') {
-    return NextResponse.redirect(new URL('/admin', request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/login', '/register', '/dashboard/:path*', '/demo-form/:path*', '/session/:path*', '/admin/:path*'],
+  matcher: ['/login', '/register', '/admin/:path*'],
 };

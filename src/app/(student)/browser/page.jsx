@@ -10,10 +10,6 @@ import BrowserGatewayClient from "@/components/browser/BrowserGatewayClient";
 async function BrowserGatewayContent() {
   const currentUser = await getCurrentUser();
 
-  if (!currentUser) {
-    redirect("/login");
-  }
-
   await connectDB();
 
   const [applicationDoc, paymentDoc, sessionDoc] = await Promise.all([

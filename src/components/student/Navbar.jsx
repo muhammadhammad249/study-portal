@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
   {
@@ -29,10 +29,8 @@ const NAV_ITEMS = [
 
 export default function Navbar({ user }) {
   const pathname = usePathname();
-  const router = useRouter();
   const dropdownRef = useRef(null);
 
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -75,18 +73,6 @@ export default function Navbar({ user }) {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
-
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
-    } catch {
-      setIsLoggingOut(false);
-    }
-  };
 
   const isActiveRoute = (href) => {
     if (href === "/dashboard") {
@@ -326,32 +312,6 @@ export default function Navbar({ user }) {
                     </Link>
                   </div>
 
-                  {/* Sign Out Button */}
-                  <div className="p-1.5 border-t border-white/[0.08]">
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
-                    >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                        />
-                      </svg>
-                      <span>
-                        {isLoggingOut ? "Signing out..." : "Sign Out"}
-                      </span>
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
