@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import {
@@ -45,7 +44,7 @@ async function BrowserGatewayContent() {
 
   return (
     <BrowserGatewayClient
-      user={{ fullName: currentUser.fullName }}
+      user={currentUser}
       application={application}
       payment={payment}
       session={session}
@@ -55,8 +54,8 @@ async function BrowserGatewayContent() {
 
 function BrowserGatewaySkeleton() {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="h-[460px] rounded-3xl bg-[#111116] border border-white/10 animate-pulse" />
+    <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-16">
+      <div className="h-[380px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-soft)] animate-pulse" />
     </div>
   );
 }

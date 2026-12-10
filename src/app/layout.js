@@ -17,14 +17,19 @@ const fraunces = Fraunces({
 });
 
 export const metadata = {
-  title: 'Study Portal | AI-Powered Student Browser for Driving Tests',
+  title: 'Study Portal | AI-Powered Cloud Browser for Driving Tests',
   description: 'Choose your centres. Get alerted. Book your UK driving test.',
 };
 
+const themeInitScript = `(function(){try{var t=localStorage.getItem('theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(!t&&d)){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
-      <body className="font-sans antialiased bg-[#F7F5F0] text-[#181A18] selection:bg-[#E6EFE9] selection:text-[#14573F]">
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-sans antialiased bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent-tint)] selection:text-[var(--accent-tint-text)] transition-colors duration-200">
         {children}
       </body>
     </html>

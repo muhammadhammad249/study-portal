@@ -1,9 +1,9 @@
 import BlogHubClient from "@/components/student/BlogHubClient";
 
 export const metadata = {
-  title: "Guides & Blog | StudentCloud UK",
+  title: "Blog — Study Portal",
   description:
-    "Guides on UK cloud browser sessions, payment verification, and driving test slot preparation.",
+    "Plain-English help with the practical test booking rules, finding an earlier date, and what to do when booking goes wrong.",
 };
 
 export default function StudentBlogPage() {

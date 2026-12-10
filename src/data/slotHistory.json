@@ -1,0 +1,66 @@
+{
+  "_todo": "TODO: Replace these sample historical slot figures with real production data before launch.",
+  "footnote": "Based on 927 slots recorded across 33 centres in the last 60 days. Some centres and times show more than others because we hold more data for them. It is a record of the past, not a promise of when slots will open.",
+  "centres": [
+    {
+      "id": "bedford",
+      "name": "Bedford",
+      "totalSlots": 195,
+      "avgDaysAhead": 40,
+      "topDays": "Tuesday, Friday, Saturday",
+      "topHours": "9am, 11am, 10am",
+      "hourly": [0, 0, 0, 0, 0, 0, 0, 0, 0, 94, 8, 92, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+      "daily": [0, 0, 102, 0, 0, 92, 1]
+    },
+    {
+      "id": "aylesbury",
+      "name": "Aylesbury",
+      "totalSlots": 164,
+      "avgDaysAhead": 36,
+      "topDays": "Monday, Wednesday, Friday",
+      "topHours": "8am, 9am, 2pm",
+      "hourly": [0, 0, 0, 0, 0, 0, 0, 0, 42, 68, 14, 12, 0, 0, 22, 6, 0, 0, 0, 0, 0, 0, 0, 0],
+      "daily": [0, 54, 12, 48, 8, 42, 0]
+    },
+    {
+      "id": "swansea",
+      "name": "Swansea",
+      "totalSlots": 148,
+      "avgDaysAhead": 28,
+      "topDays": "Tuesday, Thursday, Friday",
+      "topHours": "9am, 10am, 1pm",
+      "hourly": [0, 0, 0, 0, 0, 0, 0, 0, 12, 58, 39, 10, 0, 21, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "daily": [0, 14, 52, 10, 38, 34, 0]
+    },
+    {
+      "id": "birmingham-garretts-green",
+      "name": "Birmingham (Garretts Green)",
+      "totalSlots": 182,
+      "avgDaysAhead": 44,
+      "topDays": "Monday, Tuesday, Thursday",
+      "topHours": "8am, 9am, 11am",
+      "hourly": [0, 0, 0, 0, 0, 0, 0, 4, 46, 71, 18, 35, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "daily": [2, 61, 55, 18, 36, 10, 0]
+    },
+    {
+      "id": "isleworth-fleming-way",
+      "name": "Isleworth (Fleming Way)",
+      "totalSlots": 129,
+      "avgDaysAhead": 51,
+      "topDays": "Wednesday, Friday, Saturday",
+      "topHours": "9am, 10am, 3pm",
+      "hourly": [0, 0, 0, 0, 0, 0, 0, 0, 15, 48, 34, 12, 0, 0, 4, 16, 0, 0, 0, 0, 0, 0, 0, 0],
+      "daily": [0, 10, 14, 46, 12, 35, 12]
+    },
+    {
+      "id": "edinburgh-musselburgh",
+      "name": "Edinburgh (Musselburgh)",
+      "totalSlots": 109,
+      "avgDaysAhead": 32,
+      "topDays": "Tuesday, Wednesday, Friday",
+      "topHours": "9am, 11am, 2pm",
+      "hourly": [0, 0, 0, 0, 0, 0, 0, 0, 8, 44, 16, 26, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "daily": [0, 12, 38, 31, 6, 22, 0]
+    }
+  ]
+}

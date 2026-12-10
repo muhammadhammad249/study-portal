@@ -1,0 +1,20 @@
+export const metadata = {
+  title: "Privacy Policy | Study Portal",
+};
+
+export default function PrivacyPage() {
+  return (
+    <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16 space-y-4">
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
+        LEGAL
+      </p>
+      <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-main)]">
+        Privacy Policy
+      </h1>
+      <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
+        Placeholder privacy policy for Study Portal. Replace with your official
+        privacy notice.
+      </p>
+    </section>
+  );
+}

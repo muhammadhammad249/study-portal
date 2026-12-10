@@ -4,6 +4,8 @@ import { connectDB } from "@/lib/db";
 import { getFallbackSession } from "@/lib/fallbackStore";
 import Session from "@/models/Session";
 import Navbar from "@/components/student/Navbar";
+import Footer from "@/components/layout/Footer";
+import ChatWidget from "@/components/layout/ChatWidget";
 
 async function StudentLayoutContent({ children }) {
   const user = await getCurrentUser();
@@ -24,9 +26,11 @@ async function StudentLayoutContent({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#181A18]">
-      <Navbar user={user} hasActiveSession={hasActiveSession} />
-      <main>{children}</main>
+    <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-main)]">
+      <Navbar hasActiveSession={hasActiveSession} />
+      <main className="flex-1">{children}</main>
+      <Footer />
+      <ChatWidget />
     </div>
   );
 }

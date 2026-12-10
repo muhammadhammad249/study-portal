@@ -1,30 +1,16 @@
 import { Suspense } from "react";
-import { getCurrentUser } from "@/lib/auth";
 import ContactClient from "@/components/student/ContactClient";
 
 export const metadata = {
-  title: "Contact Support | StudentCloud UK",
+  title: "Contact — Study Portal",
   description:
-    "Submit a support ticket or reach out for UK Cloud Browser and payment verification help.",
+    "Tell us what you need help with and we'll reply by email.",
 };
-
-async function ContactContent() {
-  const currentUser = await getCurrentUser();
-
-  return (
-    <ContactClient
-      user={{
-        fullName: currentUser.fullName || "Student",
-        email: currentUser.email || "",
-      }}
-    />
-  );
-}
 
 function ContactSkeleton() {
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="h-[460px] rounded-3xl bg-[#111116] border border-white/10 animate-pulse" />
+    <div className="max-w-[1050px] mx-auto px-4 sm:px-6 py-16">
+      <div className="h-[440px] rounded-2xl bg-[var(--bg-card)] border border-[var(--border-soft)] animate-pulse" />
     </div>
   );
 }
@@ -32,7 +18,7 @@ function ContactSkeleton() {
 export default function StudentContactPage() {
   return (
     <Suspense fallback={<ContactSkeleton />}>
-      <ContactContent />
+      <ContactClient />
     </Suspense>
   );
 }
