@@ -87,6 +87,7 @@ export default function StudentDashboardClient({
     centres: application?.centres || [],
     startDate: application?.startDate || "",
     endDate: application?.endDate || "",
+    foundSlot: session?.foundSlot || null,
     alertsActive: session?.status === "ACTIVE",
   }));
 
@@ -117,6 +118,7 @@ export default function StudentDashboardClient({
       centres: launchedData.centres || [],
       startDate: launchedData.startDate || "",
       endDate: launchedData.endDate || "",
+      foundSlot: launchedData.foundSlot || null,
       alertsActive: true,
     });
     setShowBrowserView(true);
@@ -129,6 +131,7 @@ export default function StudentDashboardClient({
         centres={browserState.centres}
         startDate={browserState.startDate}
         endDate={browserState.endDate}
+        foundSlot={browserState.foundSlot}
         alertsActive={browserState.alertsActive}
         onStopAlerts={() => {
           setBrowserState((prev) => ({ ...prev, alertsActive: false }));

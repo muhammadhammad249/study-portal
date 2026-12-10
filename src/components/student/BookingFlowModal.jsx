@@ -261,7 +261,11 @@ export default function BookingFlowModal({
       const sessionRes = await fetch("/api/student/browser-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ centres: selectedCentres }),
+        body: JSON.stringify({
+          centres: selectedCentres,
+          startDate,
+          endDate,
+        }),
       });
 
       const sessionData = await sessionRes.json();
@@ -274,6 +278,7 @@ export default function BookingFlowModal({
           endDate,
           alertNumbers: extraPhones,
           session: sessionData.session || null,
+          foundSlot: sessionData.foundSlot || null,
         });
       }, 900);
     } catch {
@@ -752,10 +757,10 @@ export default function BookingFlowModal({
 
           <div>
             <h3 className="font-display text-xl font-semibold text-[#181A18]">
-              Connecting...
+              Finding your test date...
             </h3>
             <p className="text-sm text-[#5C615C] mt-1">
-              Establishing secure connection
+              Running backend automation for your selected centres
             </p>
           </div>
 

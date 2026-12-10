@@ -21,6 +21,7 @@ export default function BrowserGatewayClient({ application, session }) {
         centres={centres}
         startDate={application?.startDate}
         endDate={application?.endDate}
+        foundSlot={session?.foundSlot || null}
         alertsActive={alertsActive}
         onStopAlerts={() => setAlertsActive(false)}
       />
