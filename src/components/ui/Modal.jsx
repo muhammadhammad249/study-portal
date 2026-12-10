@@ -16,13 +16,21 @@ export default function Modal({
   const previousFocusRef = useRef(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
+  const confirmOnCloseRef = useRef(confirmOnClose);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    confirmOnCloseRef.current = confirmOnClose;
+    onCloseRef.current = onClose;
+  }, [confirmOnClose, onClose]);
+
   const attemptClose = useCallback(() => {
-    if (confirmOnClose) {
+    if (confirmOnCloseRef.current) {
       setShowDiscardConfirm(true);
     } else {
-      onClose();
+      onCloseRef.current();
     }
-  }, [confirmOnClose, onClose]);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {

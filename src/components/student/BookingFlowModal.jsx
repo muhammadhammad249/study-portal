@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
@@ -39,9 +39,7 @@ export default function BookingFlowModal({
   const [searchResults, setSearchResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const [selectedCentres, setSelectedCentres] = useState(() =>
-    initialApplication?.centres?.length > 0 ? initialApplication.centres : []
-  );
+  const [selectedCentres, setSelectedCentres] = useState([]);
   const [startDate, setStartDate] = useState(() =>
     initialApplication?.startDate
       ? initialApplication.startDate.slice(0, 10)
@@ -72,6 +70,41 @@ export default function BookingFlowModal({
 
   // Step 4 state
   const [progress, setProgress] = useState(15);
+
+  // Live-fetch matching UK/England cities as user types
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      setHasSearched(true);
+      setStep1Error("");
+      try {
+        const res = await fetch(
+          `/api/student/centres?q=${encodeURIComponent(q)}`,
+          { signal: controller.signal }
+        );
+        const data = await res.json();
+        setSearchResults(Array.isArray(data.results) ? data.results : []);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setSearchResults([]);
+          setStep1Error("Could not search centres. Please try again.");
+        }
+      } finally {
+        setIsSearching(false);
+      }
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery]);
 
   const handleClose = () => {
     setStep(1);
@@ -299,8 +332,16 @@ export default function BookingFlowModal({
               <input
                 id="centre-search"
                 type="text"
+                autoComplete="off"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  if (!val.trim()) {
+                    setSearchResults([]);
+                    setHasSearched(false);
+                  }
+                }}
                 placeholder="Postcode or test centre name"
                 className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-white border border-[#DDD8CE] text-sm text-[#181A18] placeholder:text-[#8A8F8A] focus:outline-none focus:border-[#14573F] focus:ring-1 focus:ring-[#14573F]"
               />
