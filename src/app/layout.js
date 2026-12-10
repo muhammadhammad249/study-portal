@@ -17,7 +17,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata = {
-  title: 'SlotPortal | AI-Powered Cloud Browser for Driving Tests',
+  title: 'Study Portal | AI-Powered Student Browser for Driving Tests',
   description: 'Choose your centres. Get alerted. Book your UK driving test.',
 };
 

@@ -156,7 +156,7 @@ export default function StudentDashboardClient({
             <CloudSparkleLogo className="w-9 h-9" />
           </div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-200/80 mb-2">
-            MEET SLOTPORTAL
+            MEET STUDENT BROWSER
           </p>
           <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">
             Your next test <em className="italic text-emerald-200">starts here.</em>

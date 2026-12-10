@@ -108,11 +108,11 @@ export default function Navbar({ user, hasActiveSession = false }) {
           <Link
             href="/dashboard"
             className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14573F] rounded-full pr-2"
-            aria-label="SlotPortal Home"
+            aria-label="Study Portal Home"
           >
             <CloudSparkleLogo className="w-8 h-8 transition-transform duration-200 group-hover:scale-105" />
             <span className="font-display font-semibold text-base tracking-tight text-[#181A18]">
-              SlotPortal
+              Study Portal
             </span>
           </Link>
 
