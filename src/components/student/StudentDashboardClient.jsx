@@ -1,936 +1,320 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import DemoApplicationForm from "@/components/student/DemoApplicationForm";
-import PaymentSubmissionForm from "@/components/student/PaymentSubmissionForm";
+import { useRouter } from "next/navigation";
+import Button from "@/components/ui/Button";
+import BookingFlowModal from "@/components/student/BookingFlowModal";
+import CloudBrowserView from "@/components/browser/CloudBrowserView";
+import { CloudSparkleLogo } from "@/components/student/Navbar";
 
-const PAYMENT_DIRECTORY = [
+const FEATURES = [
   {
-    method: "JazzCash Mobile Account",
-    title: "Student Cloud Services",
-    number: "0300-1234567",
-    badge: "Instant",
+    title: "Your own cloud browser",
+    description:
+      "Access your booking session from your phone, tablet or computer.",
+    icon: (
+      <svg
+        className="w-5 h-5 text-[#14573F]"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"
+        />
+      </svg>
+    ),
   },
   {
-    method: "EasyPaisa Mobile Account",
-    title: "Student Cloud Services",
-    number: "0345-7654321",
-    badge: "Instant",
+    title: "AI prediction signals",
+    description:
+      "Get signals for when slots are likely to open at your chosen centres.",
+    icon: (
+      <svg
+        className="w-5 h-5 text-[#14573F]"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+        />
+      </svg>
+    ),
   },
   {
-    method: "Meezan Bank / Raast IBAN",
-    title: "Student Cloud Services Pvt Ltd",
-    number: "PK36MEZN0001230104567890",
-    badge: "Bank",
-  },
-];
-
-const FAQS = [
-  {
-    q: "How quickly is my payment verified?",
-    a: "Once you upload your receipt screenshot along with a valid Transaction ID (TID), our team verifies it and activates your UK cloud browser session shortly.",
-  },
-  {
-    q: "Are my open browser tabs and logins saved?",
-    a: "Yes. Your cloud container runs with persistent storage. Re-opening your unique session link restores your exact tabs, cookies, and session state.",
-  },
-  {
-    q: "Can I switch between mobile and laptop?",
-    a: "Yes, your isolated UK browser streams directly inside any mobile or desktop browser without requiring VPNs or extra software.",
-  },
-  {
-    q: "Can I modify my test centre or dates later?",
-    a: "You can update your driving licence number, preferred UK centre, and target date range anytime before your payment is approved.",
+    title: "You stay in control",
+    description:
+      "Open your browser when alerted and complete the booking yourself.",
+    icon: (
+      <svg
+        className="w-5 h-5 text-[#14573F]"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+        />
+      </svg>
+    ),
   },
 ];
 
 export default function StudentDashboardClient({
   user,
   application,
-  payment,
   session,
 }) {
-  // null = closed | 'booking' = Step 01 Modal | 'payment' = Step 02 Modal
-  const [activeModal, setActiveModal] = useState(null);
-  const [activeTab, setActiveTab] = useState("specs");
-  const [copiedText, setCopiedText] = useState("");
-  const [checklist, setChecklist] = useState({
-    licence: Boolean(application),
-    centre: Boolean(application?.preferredLocation),
-    receipt: Boolean(payment),
-    browser: true,
-  });
+  const router = useRouter();
+  const [showSplash, setShowSplash] = useState(false);
+  const [splashFading, setSplashFading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showBrowserView, setShowBrowserView] = useState(false);
+  const [browserState, setBrowserState] = useState(() => ({
+    centres: application?.centres || [],
+    startDate: application?.startDate || "",
+    endDate: application?.endDate || "",
+    alertsActive: session?.status === "ACTIVE",
+  }));
 
-  const isPaymentApproved = payment?.status === "APPROVED";
-  const isPaymentPending = payment?.status === "PENDING";
-  const isSessionActive = session?.status === "ACTIVE";
-
-  // Close modal on Escape key & lock background scroll
+  // Optional first-load splash (~1.5s, fades out)
   useEffect(() => {
-    if (!activeModal) return;
+    if (typeof window === "undefined") return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const alreadySeen = sessionStorage.getItem("sb_splash_seen");
+    if (reducedMotion || alreadySeen) return;
 
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setActiveModal(null);
-      }
-    };
-
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
+    sessionStorage.setItem("sb_splash_seen", "1");
+    const showTimer = setTimeout(() => setShowSplash(true), 0);
+    const fadeTimer = setTimeout(() => setSplashFading(true), 1200);
+    const hideTimer = setTimeout(() => setShowSplash(false), 1600);
 
     return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
+      clearTimeout(showTimer);
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
     };
-  }, [activeModal]);
+  }, []);
 
-  const formatShortDate = (dateStr) => {
-    if (!dateStr) return "";
-    return new Date(dateStr).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
+  const handleLaunched = (launchedData) => {
+    setIsModalOpen(false);
+    setBrowserState({
+      centres: launchedData.centres || [],
+      startDate: launchedData.startDate || "",
+      endDate: launchedData.endDate || "",
+      alertsActive: true,
     });
+    setShowBrowserView(true);
+    router.refresh();
   };
 
-  const getWindowDays = () => {
-    if (!application?.startDate || !application?.endDate) return null;
-    const start = new Date(application.startDate);
-    const end = new Date(application.endDate);
-    const days = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
-    return days > 0 ? days : null;
-  };
-
-  const windowDays = getWindowDays();
-  const completedChecklistCount =
-    Object.values(checklist).filter(Boolean).length;
-
-  const handleCopy = async (value) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedText(value);
-      setTimeout(() => setCopiedText(""), 2000);
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  };
-
-  const toggleChecklistItem = (key) => {
-    setChecklist((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const roadmapSteps = [
-    {
-      num: "01",
-      title: "Account Active",
-      desc: "Portal profile & credentials verified",
-      status: "Verified",
-      done: true,
-      onClick: null,
-    },
-    {
-      num: "02",
-      title: "Booking Preferences",
-      desc: application
-        ? application.preferredLocation
-        : "Select UK test centre & date range",
-      status: application ? "Saved" : "Action Needed",
-      done: Boolean(application),
-      onClick: !isPaymentApproved ? () => setActiveModal("booking") : null,
-    },
-    {
-      num: "03",
-      title: "Payment Verification",
-      desc: isPaymentApproved
-        ? "PKR 5,000 verified & approved"
-        : isPaymentPending
-          ? "Receipt under admin review"
-          : "Submit JazzCash / Bank proof",
-      status: isPaymentApproved
-        ? "Approved"
-        : isPaymentPending
-          ? "Pending"
-          : "Awaiting",
-      done: isPaymentApproved,
-      onClick: application ? () => setActiveModal("payment") : null,
-    },
-    {
-      num: "04",
-      title: "UK Cloud Browser",
-      desc: isSessionActive
-        ? `${session.sessionLabel} online`
-        : "Dedicated node unlocks after approval",
-      status: isSessionActive ? "Online" : "Standby",
-      done: isSessionActive,
-      onClick: null,
-    },
-  ];
+  if (showBrowserView) {
+    return (
+      <CloudBrowserView
+        centres={browserState.centres}
+        startDate={browserState.startDate}
+        endDate={browserState.endDate}
+        alertsActive={browserState.alertsActive}
+        onStopAlerts={() => {
+          setBrowserState((prev) => ({ ...prev, alertsActive: false }));
+          router.refresh();
+        }}
+        onClose={() => setShowBrowserView(false)}
+      />
+    );
+  }
 
   return (
     <>
-      <div className="max-w-6xl mx-auto space-y-8 pb-10">
-        {/* 1. Split Command Center Hero + Floating Live Cloud Telemetry Window */}
-        <section className="rounded-3xl bg-[#111116] border border-white/10 p-6 sm:p-8 lg:p-9 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] relative overflow-hidden animate-enter">
-          {/* Subtle Ambient Glows */}
-          <div className="pointer-events-none absolute -top-28 -left-24 w-80 h-80 bg-violet-600/15 rounded-full blur-[110px]" />
-          <div className="pointer-events-none absolute -bottom-28 right-8 w-80 h-80 bg-rose-500/10 rounded-full blur-[110px]" />
+      {/* Optional First-Load Splash */}
+      {showSplash && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-0 z-50 bg-[#0E3F2E] text-white flex flex-col items-center justify-center px-6 text-center transition-opacity duration-300 ${
+            splashFading ? "opacity-0 pointer-events-none" : "opacity-100"
+          }`}
+        >
+          <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-5">
+            <CloudSparkleLogo className="w-9 h-9" />
+          </div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-200/80 mb-2">
+            MEET SLOTPORTAL
+          </p>
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">
+            Your next test <em className="italic text-emerald-200">starts here.</em>
+          </h2>
+          <p className="mt-2.5 text-sm text-emerald-100/80">
+            Choose your centres. Get alerted. Book.
+          </p>
+        </div>
+      )}
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Editorial Content */}
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/25 text-violet-300 text-xs font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
-                  <span>Welcome back, {user.fullName}</span>
-                </span>
-                <span className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-medium text-zinc-400">
-                  UK Static IP · 99.9% Uptime
-                </span>
-              </div>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-16 space-y-12 sm:space-y-16">
+        {/* HERO SECTION (Mobile-first 390px -> Desktop) */}
+        <section className="max-w-2xl mx-auto text-center sm:text-left">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6EFE9] border border-[#C6DDD0] text-[#14573F] text-xs font-semibold mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#14573F]" />
+            <span>AI-powered cloud browser</span>
+          </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.15]">
-                Your dedicated{" "}
-                <span className="italic text-violet-400">cloud booking</span>{" "}
-                command centre.
-              </h1>
+          <h1 className="font-display text-[36px] leading-[1.1] sm:text-5xl sm:leading-[1.08] font-semibold tracking-tight text-[#181A18] mb-6">
+            Built for{" "}
+            <em className="italic text-[#14573F]">
+              booking your driving test.
+            </em>
+          </h1>
 
-              <p className="text-sm text-zinc-400 max-w-xl leading-relaxed">
-                Configure your target UK driving test centre, verify your
-                one-time session fee, and launch an isolated UK cloud browser
-                directly from any phone or laptop.
-              </p>
-
-              {/* Highlight Chips */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs text-zinc-300">
-                <span className="flex items-center gap-1.5">
-                  <span className="text-violet-400 font-bold">✓</span> UK
-                  Residential Endpoint
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="text-violet-400 font-bold">✓</span> 24/7
-                  Persistent Tabs
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="text-rose-400 font-bold">✓</span> Zero VPN
-                  Needed
-                </span>
-              </div>
-
-              {/* Primary CTA & Quick Secondary Button */}
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                {isSessionActive ? (
-                  <Link
-                    href={`/session/${session.uniqueToken}`}
-                    className="btn-shimmer inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-300"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping" />
-                    <span>Launch Cloud Browser →</span>
-                  </Link>
-                ) : !application ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal("booking")}
-                    className="btn-shimmer inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 cursor-pointer"
-                  >
-                    <span>Start for free →</span>
-                  </button>
-                ) : !payment || payment.status === "REJECTED" ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal("payment")}
-                    className="btn-shimmer inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-300 cursor-pointer"
-                  >
-                    <span>Complete Payment Verification →</span>
-                  </button>
-                ) : (
-                  <div className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-[#09090B] border border-white/10 text-xs font-medium text-zinc-200">
-                    <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-                    <span>
-                      {isPaymentPending
-                        ? "Payment proof submitted — under admin review"
-                        : "Payment verified — assigning your cloud node"}
-                    </span>
-                  </div>
-                )}
-
-                {application && !isPaymentApproved && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveModal("booking")}
-                    className="px-4 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-zinc-300 hover:text-white transition cursor-pointer"
-                  >
-                    Edit Preferences
-                  </button>
-                )}
-              </div>
+          {/* Pricing Card */}
+          <div className="rounded-[20px] bg-[#FCFBF8] border border-[#E5E1D8] p-5 sm:p-6 text-left shadow-[0_6px_24px_-8px_rgba(20,87,63,0.08)] mb-5">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#5C615C]">
+                YOUR TEST FIRST. PAYMENT AFTER.
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#E6EFE9] text-[#14573F] text-[11px] font-semibold shrink-0">
+                No prepay
+              </span>
             </div>
 
-            {/* Right Floating Live UK Browser Telemetry Window */}
-            <div className="lg:col-span-5 animate-float">
-              <div className="rounded-2xl bg-[#09090B] border border-white/15 shadow-2xl overflow-hidden">
-                {/* Mock Browser Chrome Header */}
-                <div className="px-4 py-2.5 bg-white/[0.03] border-b border-white/[0.08] flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-                  </div>
-                  <div className="flex-1 mx-2 px-3 py-1 rounded-md bg-black/60 border border-white/[0.06] text-[10px] font-mono text-zinc-400 truncate text-center">
-                    🔒 uk-lon-04.studentcloud.io
-                  </div>
-                  <span className="text-[10px] font-mono text-emerald-400">
-                    16ms
-                  </span>
-                </div>
+            <div className="flex items-baseline gap-2 mb-2">
+              <span className="font-display text-5xl font-semibold text-[#181A18]">
+                £0
+              </span>
+              <span className="text-sm font-medium text-[#5C615C]">
+                to start
+              </span>
+            </div>
 
-                {/* Live Telemetry Body */}
-                <div className="p-5 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                        Target Booking Centre
-                      </p>
-                      <p className="text-sm font-bold text-white mt-0.5 truncate">
-                        {application?.preferredLocation ||
-                          "Awaiting Centre Setup"}
-                      </p>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border shrink-0 ${
-                        isSessionActive
-                          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                          : "bg-violet-500/15 text-violet-300 border-violet-500/30"
-                      }`}
-                    >
-                      {isSessionActive ? "● Node Live" : "● Standby"}
-                    </span>
-                  </div>
+            <p className="text-sm text-[#3A3E3A] leading-relaxed">
+              Launch free. Pay for your cloud browser only after a confirmed
+              booking.
+            </p>
 
-                  {/* 3 Mini Metric Boxes */}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                      <span className="text-[10px] text-zinc-500 block">
-                        Session Fee
-                      </span>
-                      <span className="text-xs font-bold text-white mt-0.5 block">
-                        PKR 5,000
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                      <span className="text-[10px] text-zinc-500 block">
-                        Date Span
-                      </span>
-                      <span className="text-xs font-bold text-violet-300 mt-0.5 block">
-                        {windowDays ? `${windowDays} Days` : "Not Set"}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-                      <span className="text-[10px] text-zinc-500 block">
-                        Node Spec
-                      </span>
-                      <span className="text-xs font-bold text-rose-300 mt-0.5 block">
-                        UK · 4GB
-                      </span>
-                    </div>
-                  </div>
+            <div className="my-4 border-t border-[#ECE8DF]" />
 
-                  {/* Key-Value Status Rows */}
-                  <div className="space-y-2 pt-2.5 border-t border-white/[0.07] text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-zinc-400">Driving Licence</span>
-                      <span className="font-mono font-semibold text-zinc-200">
-                        {application?.licenceNumber || "—"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-zinc-400">Payment Status</span>
-                      <span
-                        className={`font-semibold ${
-                          isPaymentApproved
-                            ? "text-emerald-400"
-                            : isPaymentPending
-                              ? "text-rose-400"
-                              : "text-zinc-400"
-                        }`}
-                      >
-                        {payment ? payment.status : "Not Submitted"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-zinc-400">Assigned Container</span>
-                      <span className="font-mono text-zinc-200">
-                        {session?.sessionLabel || "Unassigned"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#181A18]">
+                <svg
+                  className="w-4 h-4 text-[#14573F] shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+                <span>No subscription</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#181A18]">
+                <svg
+                  className="w-4 h-4 text-[#14573F] shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+                <span>No booking, no charge</span>
               </div>
             </div>
           </div>
 
-          {/* 2. Interactive 01 - 04 Architectural Roadmap */}
-          <div className="relative z-10 mt-8 pt-7 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {roadmapSteps.map((step) => (
+          <Button onClick={() => setIsModalOpen(true)}>
+            Start for free →
+          </Button>
+        </section>
+
+        {/* FEATURE SECTION */}
+        <section className="space-y-6">
+          <div className="max-w-xl">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#181A18] mb-2">
+              Fast, stable cloud browser
+            </h2>
+            <p className="text-sm sm:text-base text-[#5C615C] leading-relaxed">
+              Your own browser runs in the cloud, ready the moment a slot
+              appears.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {FEATURES.map((feat) => (
               <div
-                key={step.num}
-                onClick={step.onClick || undefined}
-                className={`group rounded-2xl p-4 border transition-all duration-300 hover:-translate-y-1 ${
-                  step.onClick ? "cursor-pointer" : ""
-                } ${
-                  step.done
-                    ? "bg-gradient-to-b from-violet-500/[0.12] to-[#09090B]/80 border-violet-500/35"
-                    : "bg-[#09090B]/70 border-white/[0.08] hover:border-white/20"
-                }`}
+                key={feat.title}
+                className="rounded-[18px] bg-[#FCFBF8] border border-[#E5E1D8] p-5 transition-colors duration-200 hover:border-[#C6DDD0]"
               >
-                <div
-                  className={`h-0.5 w-full rounded-full mb-3.5 transition-colors ${
-                    step.done
-                      ? "bg-violet-500"
-                      : "bg-white/10 group-hover:bg-white/25"
-                  }`}
-                />
-
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`font-display text-2xl font-bold ${
-                      step.done ? "text-violet-400" : "text-zinc-600"
-                    }`}
-                  >
-                    {step.num}
-                  </span>
-
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
-                      step.done
-                        ? "bg-violet-500/15 text-violet-300 border border-violet-500/25"
-                        : "bg-white/[0.05] text-zinc-400"
-                    }`}
-                  >
-                    {step.status}
-                  </span>
+                <div className="w-10 h-10 rounded-xl bg-[#E6EFE9] flex items-center justify-center mb-4">
+                  {feat.icon}
                 </div>
-
-                <h3 className="text-sm font-semibold text-white mt-2.5">
-                  {step.title}
+                <h3 className="font-display text-lg font-semibold text-[#181A18] mb-1.5">
+                  {feat.title}
                 </h3>
-                <p className="text-xs text-zinc-400 mt-0.5 truncate">
-                  {step.desc}
+                <p className="text-sm text-[#5C615C] leading-relaxed">
+                  {feat.description}
                 </p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* 3. Three Detailed Bento Overview Cards */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-enter-1">
-          {/* Card 1: Booking Preferences */}
-          <div className="rounded-3xl bg-[#111116] border border-white/[0.09] p-6 flex flex-col justify-between hover:border-violet-500/35 hover:-translate-y-1 transition-all duration-300 shadow-lg">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-violet-400">
-                  01 · Booking Setup
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
-                    application
-                      ? "bg-violet-500/15 text-violet-300 border border-violet-500/25"
-                      : "bg-white/[0.05] text-zinc-400"
-                  }`}
-                >
-                  {application ? "Saved" : "Not Set"}
-                </span>
-              </div>
-
-              <h2 className="font-display text-xl font-bold text-white mt-3.5">
-                {application
-                  ? application.preferredLocation
-                  : "Test Centre & Dates"}
-              </h2>
-
-              <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
-                {application
-                  ? "Your target DVSA centre and preferred date window are saved for session provisioning."
-                  : "Select your driving licence details, preferred UK centre, and target date range."}
-              </p>
-
-              <div className="mt-4 p-3.5 rounded-2xl bg-[#09090B] border border-white/[0.07] space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Licence No.</span>
-                  <span className="font-mono font-semibold text-zinc-200">
-                    {application?.licenceNumber || "Not entered"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Target Window</span>
-                  <span className="text-zinc-200 font-medium">
-                    {application
-                      ? `${formatShortDate(application.startDate)} – ${formatShortDate(application.endDate)}`
-                      : "Not selected"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-white/[0.07]">
-              {isPaymentApproved ? (
-                <span className="text-xs text-zinc-500">
-                  🔒 Locked after payment approval
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveModal("booking")}
-                  className="w-full py-2.5 px-4 rounded-xl bg-violet-500/10 hover:bg-violet-600 text-violet-300 hover:text-white border border-violet-500/25 text-xs font-semibold transition-all duration-200 cursor-pointer"
-                >
-                  {application ? "Edit Preferences →" : "Configure Now →"}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Card 2: Payment & Verification */}
-          <div className="rounded-3xl bg-[#111116] border border-white/[0.09] p-6 flex flex-col justify-between hover:border-rose-500/35 hover:-translate-y-1 transition-all duration-300 shadow-lg">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-400">
-                  02 · Verification
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
-                    isPaymentApproved
-                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
-                      : isPaymentPending
-                        ? "bg-rose-500/15 text-rose-300 border border-rose-500/25"
-                        : "bg-white/[0.05] text-zinc-400"
-                  }`}
-                >
-                  {payment ? payment.status : "Awaiting"}
-                </span>
-              </div>
-
-              <div className="mt-3.5 flex items-baseline gap-2">
-                <h2 className="font-display text-2xl font-bold text-white">
-                  PKR 5,000
-                </h2>
-                <span className="text-xs text-zinc-400">/ one-time</span>
-              </div>
-
-              <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
-                Covers dedicated UK browser node allocation, persistent storage,
-                and multi-device access.
-              </p>
-
-              <div className="mt-4 p-3.5 rounded-2xl bg-[#09090B] border border-white/[0.07] space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Method</span>
-                  <span className="text-zinc-200 font-medium">
-                    {payment
-                      ? payment.paymentMethod.replace("_", " ")
-                      : "JazzCash / EasyPaisa / Bank"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Transaction ID</span>
-                  <span className="font-mono text-zinc-200">
-                    {payment?.transactionId || "Awaiting receipt"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-white/[0.07]">
-              {!application ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveModal("booking")}
-                  className="w-full py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] text-xs font-semibold transition cursor-pointer"
-                >
-                  Complete Step 01 First →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveModal("payment")}
-                  className="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/25 text-xs font-semibold transition-all duration-200 cursor-pointer"
-                >
-                  {payment && payment.status !== "REJECTED"
-                    ? "View Receipt Details →"
-                    : "Submit Payment Proof →"}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Card 3: Cloud Browser Session */}
-          <div className="rounded-3xl bg-[#111116] border border-white/[0.09] p-6 flex flex-col justify-between relative overflow-hidden hover:border-violet-500/40 hover:-translate-y-1 transition-all duration-300 shadow-lg">
-            <div className="absolute -top-16 -right-16 w-44 h-44 bg-violet-600/15 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="relative z-10">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  03 · Cloud Node
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
-                    isSessionActive
-                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25"
-                      : "bg-white/[0.05] text-zinc-400"
-                  }`}
-                >
-                  {isSessionActive ? "Online" : "Locked"}
-                </span>
-              </div>
-
-              <h2 className="font-display text-xl font-bold text-white mt-3.5">
-                {session?.sessionLabel || "UK Browser Instance"}
-              </h2>
-
-              <p className="mt-2 text-xs text-zinc-400 leading-relaxed">
-                Persistent cloud browser with saved tabs and clean UK IP.
-                Reconnect anytime from any device.
-              </p>
-
-              <div className="mt-4 p-3.5 rounded-2xl bg-[#09090B] border border-white/[0.07] space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Runtime Engine</span>
-                  <span className="text-zinc-200 font-medium">
-                    Isolated UK Chromium
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">State Retention</span>
-                  <span className="text-emerald-400 font-semibold">
-                    24/7 Persistent
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="relative z-10 mt-5 pt-4 border-t border-white/[0.07]">
-              {isSessionActive ? (
-                <Link
-                  href={`/session/${session.uniqueToken}`}
-                  className="btn-shimmer w-full py-2.5 px-4 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-md shadow-violet-600/20 transition-all duration-200"
-                >
-                  Open Cloud Browser →
-                </Link>
-              ) : (
-                <button
-                  disabled
-                  className="w-full py-2.5 px-4 rounded-xl bg-white/[0.03] border border-white/[0.07] text-zinc-500 text-xs font-semibold cursor-not-allowed"
-                >
-                  Unlocks After Verification
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Interactive Workspace Hub (Tabs + Checklist) & Expandable FAQ */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-enter-2">
-          {/* Left 7 Columns: Interactive Tabbed Guide */}
-          <div className="lg:col-span-7 rounded-3xl bg-[#111116] border border-white/[0.09] p-6 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/[0.08]">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-violet-400">
-                  Workspace Hub
-                </span>
-                <h2 className="font-display text-xl font-bold text-white mt-0.5">
-                  Infrastructure &amp; readiness
-                </h2>
-              </div>
-
-              {/* Interactive Pill Tabs */}
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#09090B] border border-white/[0.08]">
-                {[
-                  { id: "specs", label: "Cloud Specs" },
-                  { id: "accounts", label: "Accounts" },
-                  {
-                    id: "checklist",
-                    label: `Checklist (${completedChecklistCount}/4)`,
-                  },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer ${
-                      activeTab === tab.id
-                        ? "bg-violet-600 text-white shadow-sm"
-                        : "text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Tab 1: Cloud Architecture Specs */}
-            {activeTab === "specs" && (
-              <div className="mt-5 space-y-3.5 animate-enter">
-                <div className="p-4 rounded-2xl bg-[#09090B] border border-white/[0.07] flex items-start gap-4">
-                  <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/25 text-violet-300 font-display font-bold text-sm flex items-center justify-center shrink-0">
-                    01
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">
-                      Clean UK Residential Network
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Every student container routes through a dedicated UK
-                      endpoint so booking portals load reliably without regional
-                      blocks.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-[#09090B] border border-white/[0.07] flex items-start gap-4">
-                  <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 text-rose-300 font-display font-bold text-sm flex items-center justify-center shrink-0">
-                    02
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">
-                      Seamless Multi-Device Reconnect
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Close your tab or switch from desktop to phone anytime —
-                      re-opening your unique link restores your exact active
-                      session.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-[#09090B] border border-white/[0.07] flex items-start gap-4">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 font-display font-bold text-sm flex items-center justify-center shrink-0">
-                    03
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">
-                      Token-Bound Private Isolation
-                    </h3>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Your cloud browser link is cryptographically bound to your
-                      verified student account with zero shared cookies.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 2: Official Payment Accounts */}
-            {activeTab === "accounts" && (
-              <div className="mt-5 space-y-3 animate-enter">
-                <p className="text-xs text-zinc-400 mb-2">
-                  Transfer <strong className="text-white">PKR 5,000</strong> to
-                  any verified account below, then click{" "}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveModal(application ? "payment" : "booking")
-                    }
-                    className="text-violet-400 hover:underline font-semibold cursor-pointer"
-                  >
-                    Submit Payment Proof
-                  </button>
-                  .
-                </p>
-
-                {PAYMENT_DIRECTORY.map((acc) => (
-                  <div
-                    key={acc.method}
-                    className="p-4 rounded-2xl bg-[#09090B] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">
-                          {acc.method}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 text-[10px] font-semibold">
-                          {acc.badge}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-zinc-400 mt-0.5">
-                        Account Title: {acc.title}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-violet-300">
-                        {acc.number}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(acc.number)}
-                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-zinc-200 transition cursor-pointer"
-                      >
-                        {copiedText === acc.number ? "Copied!" : "Copy"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Tab 3: Interactive Pre-Flight Checklist */}
-            {activeTab === "checklist" && (
-              <div className="mt-5 space-y-3 animate-enter">
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-zinc-400">
-                    Student Readiness Progress
-                  </span>
-                  <span className="font-semibold text-violet-400">
-                    {Math.round((completedChecklistCount / 4) * 100)}% Ready
-                  </span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden mb-3">
-                  <div
-                    className="h-full bg-gradient-to-r from-violet-600 to-rose-400 transition-all duration-300"
-                    style={{ width: `${(completedChecklistCount / 4) * 100}%` }}
-                  />
-                </div>
-
-                {[
-                  {
-                    key: "licence",
-                    label: "UK Provisional / Full Driving Licence Ready",
-                    hint: "16-character DVLA driver number required for slot lookup",
-                  },
-                  {
-                    key: "centre",
-                    label: "Preferred Test Centre & Backup Date Range Set",
-                    hint: "Configured inside Step 01 preferences dialog",
-                  },
-                  {
-                    key: "receipt",
-                    label: "Payment Screenshot & Transaction ID Uploaded",
-                    hint: "Submitted in Step 02 for fast admin verification",
-                  },
-                  {
-                    key: "browser",
-                    label: "Modern Web Browser Ready (Chrome, Safari, Edge)",
-                    hint: "No third-party VPN or extensions needed",
-                  },
-                ].map((item) => {
-                  const isChecked = checklist[item.key];
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => toggleChecklistItem(item.key)}
-                      className={`w-full text-left p-3.5 rounded-2xl border transition-all duration-200 flex items-start gap-3.5 cursor-pointer ${
-                        isChecked
-                          ? "bg-violet-500/[0.08] border-violet-500/30"
-                          : "bg-[#09090B] border-white/[0.08] hover:border-white/20"
-                      }`}
-                    >
-                      <div
-                        className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold mt-0.5 shrink-0 transition ${
-                          isChecked
-                            ? "bg-violet-600 text-white"
-                            : "bg-white/[0.05] border border-white/15 text-transparent"
-                        }`}
-                      >
-                        ✓
-                      </div>
-                      <div>
-                        <p
-                          className={`text-xs font-semibold ${
-                            isChecked ? "text-white" : "text-zinc-300"
-                          }`}
-                        >
-                          {item.label}
-                        </p>
-                        <p className="text-[11px] text-zinc-500 mt-0.5">
-                          {item.hint}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Right 5 Columns: Expandable FAQ + Support Footer */}
-          <div className="lg:col-span-5 rounded-3xl bg-[#111116] border border-white/[0.09] p-6 sm:p-7">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-400">
-              Help &amp; Guidance
-            </span>
-            <h3 className="font-display text-xl font-bold text-white mt-0.5 mb-4">
-              Questions, answered.
-            </h3>
-
-            <div className="divide-y divide-white/[0.08]">
-              {FAQS.map((item) => (
-                <details
-                  key={item.q}
-                  className="group py-3.5 first:pt-0 last:pb-0"
-                >
-                  <summary className="flex items-center justify-between gap-3 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer list-none">
-                    <span>{item.q}</span>
-                    <span className="w-5 h-5 rounded-full bg-white/[0.05] flex items-center justify-center text-violet-400 text-sm shrink-0 transition-transform duration-200 group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-2.5 text-xs text-zinc-400 leading-relaxed">
-                    {item.a}
-                  </p>
-                </details>
-              ))}
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs">
-              <span className="text-zinc-400">Need direct assistance?</span>
-              <Link
-                href="/contact"
-                className="font-semibold text-violet-400 hover:text-violet-300 transition"
+        {/* DARK GREEN FINAL CTA SECTION */}
+        <section className="rounded-[20px] bg-[#14573F] text-white p-6 sm:p-10 shadow-lg">
+          <div className="max-w-2xl space-y-5">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold leading-snug">
+              A browser built for one thing:{" "}
+              <em className="italic text-emerald-200">
+                booking your driving test.
+              </em>
+            </h2>
+            <p className="text-sm sm:text-base text-emerald-100/85 leading-relaxed">
+              Set your preferred UK test centres, add up to two extra numbers
+              for alerts, and launch your cloud browser with £0 upfront.
+            </p>
+            <div className="pt-1 sm:max-w-xs">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="w-full h-[52px] px-5 rounded-[12px] bg-white hover:bg-[#F7F5F0] text-[#14573F] text-[15px] font-semibold shadow-sm transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#14573F]"
               >
-                Contact Support →
-              </Link>
+                Launch browser &amp; get AI alerts
+              </button>
             </div>
           </div>
         </section>
       </div>
 
-      {/* 5. Centered Screen Overlay Dialog Box (Zero White Scrollbar) */}
-      {activeModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setActiveModal(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto no-scrollbar"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl my-auto rounded-3xl shadow-[0_32px_80px_-20px_rgba(0,0,0,0.95)] animate-modal-pop"
-          >
-            {activeModal === "booking" && (
-              <DemoApplicationForm
-                initialApplication={application}
-                isLocked={isPaymentApproved}
-                onCancel={() => setActiveModal(null)}
-                onSuccess={() => {
-                  if (!payment || payment.status === "REJECTED") {
-                    setActiveModal("payment");
-                  } else {
-                    setActiveModal(null);
-                  }
-                }}
-              />
-            )}
-
-            {activeModal === "payment" && (
-              <PaymentSubmissionForm
-                hasApplication={Boolean(application)}
-                existingPayment={payment}
-                onCancel={() => setActiveModal(null)}
-              />
-            )}
-          </div>
-        </div>
-      )}
+      {/* 4-Step Booking Flow Modal */}
+      <BookingFlowModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        user={user}
+        initialApplication={application}
+        onLaunched={handleLaunched}
+      />
     </>
   );
 }

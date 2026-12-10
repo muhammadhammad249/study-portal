@@ -5,61 +5,64 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-  {
-    label: "Home",
-    href: "/dashboard",
-    dotColor: "bg-violet-400 shadow-[0_0_10px_#a78bfa]",
-  },
-  {
-    label: "Browser",
-    href: "/browser",
-    dotColor: "bg-emerald-400 shadow-[0_0_10px_#34d399]",
-  },
-  {
-    label: "Blog",
-    href: "/blog",
-    dotColor: "bg-rose-400 shadow-[0_0_10px_#fb7185]",
-  },
-  {
-    label: "Contact",
-    href: "/contact",
-    dotColor: "bg-amber-400 shadow-[0_0_10px_#fbbf24]",
-  },
+  { label: "Home", href: "/dashboard" },
+  { label: "Cloud Browser", href: "/browser" },
+  { label: "Guides & Blog", href: "/blog" },
+  { label: "Help & Support", href: "/contact" },
 ];
 
-export default function Navbar({ user }) {
+export function CloudSparkleLogo({ className = "w-8 h-8" }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id="slotportal-cloud-grad"
+          x1="4"
+          y1="8"
+          x2="32"
+          y2="30"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#1D70B8" />
+          <stop offset="55%" stopColor="#177867" />
+          <stop offset="100%" stopColor="#14573F" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M11.5 27.5H25.2C28.4 27.5 31 24.9 31 21.7C31 18.8 28.9 16.4 26.1 16C25.3 11.7 21.5 8.5 17 8.5C12 8.5 8 12.4 7.8 17.3C5.6 18 4 20 4 22.5C4 25.3 6.2 27.5 9 27.5H11.5Z"
+        fill="url(#slotportal-cloud-grad)"
+      />
+      <path
+        d="M27.5 5.5L28.4 7.6L30.5 8.5L28.4 9.4L27.5 11.5L26.6 9.4L24.5 8.5L26.6 7.6L27.5 5.5Z"
+        fill="#14573F"
+      />
+      <circle cx="23.5" cy="18.5" r="1.4" fill="#FFFFFF" fillOpacity="0.9" />
+    </svg>
+  );
+}
+
+export default function Navbar({ user, hasActiveSession = false }) {
   const pathname = usePathname();
   const dropdownRef = useRef(null);
+  const menuRef = useRef(null);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
 
-  // Subtle glass elevation when scrolling down
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 12);
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  // Close menus on browser history navigation
-  useEffect(() => {
-    const closeMenus = () => {
-      setMobileMenuOpen(false);
-      setProfileMenuOpen(false);
-    };
-    window.addEventListener("popstate", closeMenus);
-    return () => window.removeEventListener("popstate", closeMenus);
-  }, []);
-
-  // Close profile dropdown on outside click or Escape key
+  // Close menus on outside click, Escape key, or browser history navigation
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setProfileMenuOpen(false);
+      }
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMobileMenuOpen(false);
       }
     };
 
@@ -70,18 +73,23 @@ export default function Navbar({ user }) {
       }
     };
 
+    const closeMenus = () => {
+      setMobileMenuOpen(false);
+      setProfileMenuOpen(false);
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("popstate", closeMenus);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("popstate", closeMenus);
     };
   }, []);
 
   const isActiveRoute = (href) => {
-    if (href === "/dashboard") {
-      return pathname === "/dashboard";
-    }
+    if (href === "/dashboard") return pathname === "/dashboard";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -90,242 +98,98 @@ export default function Navbar({ user }) {
     : "S";
 
   return (
-    <div className="sticky top-3.5 z-40 px-4 sm:px-6 lg:px-8">
+    <div className="sticky top-3 z-40 px-3 sm:px-6 pt-1 pointer-events-none">
       <header
-        className={`max-w-6xl mx-auto relative rounded-full backdrop-blur-2xl border transition-all duration-300 ${
-          isScrolled
-            ? "bg-[#09090B]/90 border-white/15 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.9)]"
-            : "bg-[#111116]/85 border-white/10 shadow-[0_12px_35px_-10px_rgba(0,0,0,0.7)]"
-        }`}
+        ref={menuRef}
+        className="pointer-events-auto max-w-5xl mx-auto relative"
       >
-        {/* Top Violet Neon Hairline */}
-        <div className="absolute inset-x-14 -top-px h-px bg-gradient-to-r from-transparent via-violet-400/75 to-transparent pointer-events-none" />
-
-        <div className="px-4 sm:px-5 h-15 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
+        <div className="flex items-center justify-between h-14 px-3.5 sm:px-4 rounded-full bg-[#FCFBF8]/95 backdrop-blur-md border border-[#E5E1D8] shadow-[0_4px_20px_-4px_rgba(20,87,63,0.08)]">
+          {/* Left: Cloud logo icon */}
           <Link
             href="/dashboard"
-            className="flex items-center gap-3 group shrink-0"
+            className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14573F] rounded-full pr-2"
+            aria-label="SlotPortal Home"
           >
-            <div className="relative w-9 h-9 rounded-full bg-gradient-to-tr from-violet-600 via-indigo-500 to-rose-500 flex items-center justify-center shadow-md shadow-violet-600/30 group-hover:scale-105 group-hover:shadow-violet-500/50 transition-all duration-300">
-              <svg
-                className="w-4 h-4 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2.2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                />
-              </svg>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="font-display text-base font-bold tracking-tight text-white">
-                StudentCloud
-              </span>
-              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/25">
-                UK
-              </span>
-            </div>
+            <CloudSparkleLogo className="w-8 h-8 transition-transform duration-200 group-hover:scale-105" />
+            <span className="font-display font-semibold text-base tracking-tight text-[#181A18]">
+              SlotPortal
+            </span>
           </Link>
 
-          {/* Center Navigation Pills (Desktop) */}
-          <nav className="hidden md:flex items-center gap-1 bg-[#09090B]/80 p-1.5 rounded-full border border-white/[0.08]">
-            {NAV_ITEMS.map((item) => {
-              const active = isActiveRoute(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`relative px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 flex items-center gap-2 ${
-                    active
-                      ? "bg-white/[0.1] text-white border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                      : "text-zinc-400 hover:text-white hover:bg-white/[0.05] border border-transparent"
-                  }`}
-                >
-                  {active && (
-                    <span className="relative flex h-2 w-2">
-                      <span
-                        className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${item.dotColor}`}
-                      />
-                      <span
-                        className={`relative inline-flex rounded-full h-2 w-2 ${item.dotColor}`}
-                      />
-                    </span>
-                  )}
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Right Controls: Live Node Pill + User Profile Pill + Mobile Toggle */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Live UK Node Status Badge (Desktop) */}
+          {/* Right: Browser pill + Green avatar + Hamburger */}
+          <div className="flex items-center gap-2">
             <Link
               href="/browser"
-              className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 text-[11px] font-medium text-emerald-300 transition"
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors duration-200 ${
+                isActiveRoute("/browser")
+                  ? "bg-[#14573F] text-white border-[#14573F]"
+                  : "bg-[#E6EFE9] text-[#14573F] border-[#C9DED1] hover:bg-[#D8E7DE]"
+              }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>UK-LON Ready</span>
+              {hasActiveSession && (
+                <span
+                  className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/25"
+                  aria-label="Active browser session"
+                />
+              )}
+              <span>Browser</span>
             </Link>
 
-            {/* User Profile Pill & Dropdown */}
+            {/* Round Green Avatar Button */}
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
-                onClick={() => setProfileMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setProfileMenuOpen((prev) => !prev);
+                  setMobileMenuOpen(false);
+                }}
+                aria-label="Account menu"
                 aria-expanded={profileMenuOpen}
-                aria-label="Account Menu"
-                className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all duration-200 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#14573F] hover:bg-[#0F4532] text-white font-semibold text-sm flex items-center justify-center transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14573F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FCFBF8]"
               >
-                <div className="relative w-8 h-8 rounded-full p-0.5 bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-rose-400 flex items-center justify-center">
-                  <div className="w-full h-full rounded-full bg-[#09090B] flex items-center justify-center text-xs font-bold text-white">
-                    {userInitial}
-                  </div>
-                  <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#09090B]" />
-                </div>
-
-                <span className="hidden sm:block text-xs font-semibold text-zinc-200 max-w-[110px] truncate">
-                  {user?.fullName?.split(" ")[0] || "Student"}
-                </span>
-
-                <svg
-                  className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 ${
-                    profileMenuOpen ? "rotate-180 text-white" : ""
-                  }`}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
+                {userInitial}
               </button>
 
-              {/* Dropdown Menu */}
               {profileMenuOpen && (
-                <div className="absolute right-0 top-full mt-2.5 w-64 rounded-2xl bg-[#111116]/98 backdrop-blur-2xl border border-white/12 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.95)] overflow-hidden z-50 animate-modal-pop">
-                  {/* Account Header */}
-                  <div className="px-4 py-3.5 border-b border-white/[0.08] bg-white/[0.02]">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-white truncate">
-                        {user?.fullName || "Student"}
-                      </p>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/25 shrink-0">
-                        {user?.role || "Student"}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-zinc-400 truncate mt-0.5">
-                      {user?.email}
+                <div className="absolute right-0 top-full mt-2.5 w-60 rounded-2xl bg-[#FCFBF8] border border-[#E5E1D8] shadow-xl overflow-hidden z-50 animate-modal-pop">
+                  <div className="px-4 py-3 border-b border-[#ECE8DF] bg-[#F7F5F0]/60">
+                    <p className="text-xs font-semibold text-[#181A18] truncate">
+                      {user?.fullName || "Student"}
+                    </p>
+                    <p className="text-[11px] text-[#5C615C] truncate mt-0.5">
+                      {user?.email || "student@studentcloud.uk"}
                     </p>
                   </div>
-
-                  {/* Menu Links */}
                   <div className="p-1.5 space-y-0.5">
-                    <Link
-                      href="/dashboard"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.07] transition"
-                    >
-                      <svg
-                        className="w-4 h-4 text-violet-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2"
+                    {NAV_ITEMS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className={`block px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                          isActiveRoute(item.href)
+                            ? "bg-[#E6EFE9] text-[#14573F] font-semibold"
+                            : "text-[#3A3E3A] hover:bg-[#F1EFE9]"
+                        }`}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                        />
-                      </svg>
-                      <span>Workspace Dashboard</span>
-                    </Link>
-
-                    <Link
-                      href="/browser"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.07] transition"
-                    >
-                      <svg
-                        className="w-4 h-4 text-emerald-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"
-                        />
-                      </svg>
-                      <span>Cloud Browser</span>
-                    </Link>
-
-                    <Link
-                      href="/blog"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.07] transition"
-                    >
-                      <svg
-                        className="w-4 h-4 text-rose-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"
-                        />
-                      </svg>
-                      <span>Guides &amp; Blog</span>
-                    </Link>
-
-                    <Link
-                      href="/contact"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.07] transition"
-                    >
-                      <svg
-                        className="w-4 h-4 text-amber-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"
-                        />
-                      </svg>
-                      <span>Help &amp; Support</span>
-                    </Link>
+                        {item.label}
+                      </Link>
+                    ))}
                   </div>
-
                 </div>
               )}
             </div>
 
-            {/* Mobile Hamburger Button */}
+            {/* Hamburger Menu Button */}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Toggle Menu"
-              className="md:hidden w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center transition cursor-pointer"
+              onClick={() => {
+                setMobileMenuOpen((prev) => !prev);
+                setProfileMenuOpen(false);
+              }}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="w-9 h-9 rounded-full bg-[#F2EFE8] hover:bg-[#E7E3D9] border border-[#E5E1D8] text-[#181A18] flex items-center justify-center transition-colors duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14573F]"
             >
               <svg
                 className="w-4 h-4"
@@ -333,6 +197,7 @@ export default function Navbar({ user }) {
                 viewBox="0 0 24 24"
                 stroke="currentColor"
                 strokeWidth="2"
+                aria-hidden="true"
               >
                 {mobileMenuOpen ? (
                   <path
@@ -344,7 +209,7 @@ export default function Navbar({ user }) {
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    d="M4 6h16M4 12h16M4 18h16"
+                    d="M4 7h16M4 12h16M4 17h16"
                   />
                 )}
               </svg>
@@ -352,9 +217,12 @@ export default function Navbar({ user }) {
           </div>
         </div>
 
-        {/* Mobile Rounded Drawer */}
+        {/* Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden absolute left-0 right-0 mt-2.5 p-3 rounded-3xl bg-[#111116]/98 backdrop-blur-2xl border border-white/12 shadow-2xl space-y-1.5 animate-modal-pop">
+          <nav
+            aria-label="Main navigation"
+            className="mt-2 p-2.5 rounded-2xl bg-[#FCFBF8] border border-[#E5E1D8] shadow-xl space-y-1 animate-modal-pop"
+          >
             {NAV_ITEMS.map((item) => {
               const active = isActiveRoute(item.href);
               return (
@@ -362,20 +230,23 @@ export default function Navbar({ user }) {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs font-semibold transition-all duration-200 ${
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                     active
-                      ? "bg-white/[0.1] text-white border border-white/10"
-                      : "text-zinc-400 hover:text-white hover:bg-white/[0.05]"
+                      ? "bg-[#E6EFE9] text-[#14573F] font-semibold"
+                      : "text-[#3A3E3A] hover:bg-[#F2EFE8]"
                   }`}
                 >
                   <span>{item.label}</span>
-                  {active && (
-                    <span className={`w-2 h-2 rounded-full ${item.dotColor}`} />
+                  {item.href === "/browser" && hasActiveSession && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#14573F]">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      Active
+                    </span>
                   )}
                 </Link>
               );
             })}
-          </div>
+          </nav>
         )}
       </header>
     </div>

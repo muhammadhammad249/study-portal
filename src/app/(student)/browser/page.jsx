@@ -43,11 +43,6 @@ async function BrowserGatewayContent() {
     session = getFallbackSession(currentUser.userId);
   }
 
-  // If session is ACTIVE, launch the dedicated UK Cloud Browser immediately
-  if (session?.status === "ACTIVE" && session?.uniqueToken) {
-    redirect(`/session/${session.uniqueToken}`);
-  }
-
   return (
     <BrowserGatewayClient
       user={{ fullName: currentUser.fullName }}

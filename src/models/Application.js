@@ -10,14 +10,38 @@ const ApplicationSchema = new mongoose.Schema(
     },
     licenceNumber: {
       type: String,
-      required: [true, 'Driving licence number is required'],
       uppercase: true,
       trim: true,
+      default: '',
     },
     preferredLocation: {
       type: String,
       required: [true, 'Preferred location is required'],
       trim: true,
+    },
+    centres: {
+      type: [
+        {
+          id: String,
+          name: String,
+          postcode: String,
+        },
+      ],
+      default: [],
+    },
+    alertNumbers: {
+      type: [
+        {
+          name: String,
+          countryCode: String,
+          number: String,
+        },
+      ],
+      default: [],
+    },
+    agreedTerms: {
+      type: Boolean,
+      default: false,
     },
     startDate: {
       type: Date,

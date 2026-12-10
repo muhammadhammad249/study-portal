@@ -1,14 +1,32 @@
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
+import { getFallbackSession } from "@/lib/fallbackStore";
+import Session from "@/models/Session";
 import Navbar from "@/components/student/Navbar";
 
 async function StudentLayoutContent({ children }) {
   const user = await getCurrentUser();
+  const db = await connectDB();
+
+  let hasActiveSession = false;
+  if (db) {
+    const activeSession = await Session.findOne({
+      userId: user.userId,
+      status: "ACTIVE",
+    })
+      .select("_id")
+      .lean();
+    hasActiveSession = Boolean(activeSession);
+  } else {
+    const fallbackSession = getFallbackSession(user.userId);
+    hasActiveSession = fallbackSession?.status === "ACTIVE";
+  }
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-white">
-      <Navbar user={user} />
-      <div className="pt-4">{children}</div>
+    <div className="min-h-screen bg-[#F7F5F0] text-[#181A18]">
+      <Navbar user={user} hasActiveSession={hasActiveSession} />
+      <main>{children}</main>
     </div>
   );
 }
@@ -17,8 +35,8 @@ export default function StudentLayout({ children }) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#09090B] flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-violet-500/30 border-t-violet-500 animate-spin" />
+        <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border-2 border-[#14573F]/20 border-t-[#14573F] animate-spin" />
         </div>
       }
     >

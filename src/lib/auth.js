@@ -10,6 +10,7 @@ export const DEFAULT_STUDENT_USER = {
   userId: '000000000000000000000001',
   fullName: 'Student',
   email: 'student@studentcloud.uk',
+  phone: '+44 7700 900123',
   role: 'STUDENT',
 };
 

@@ -1,7 +1,7 @@
-import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
+import { Inter, Fraunces } from 'next/font/google';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
@@ -17,14 +17,14 @@ const fraunces = Fraunces({
 });
 
 export const metadata = {
-  title: 'Student Portal | Booking & Cloud Browser System',
-  description: 'Private portal for registered students and administrators.',
+  title: 'SlotPortal | AI-Powered Cloud Browser for Driving Tests',
+  description: 'Choose your centres. Get alerted. Book your UK driving test.',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${fraunces.variable}`}>
-      <body className="font-sans antialiased bg-[#09090B] text-zinc-100 selection:bg-violet-500/30 selection:text-violet-200">
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
+      <body className="font-sans antialiased bg-[#F7F5F0] text-[#181A18] selection:bg-[#E6EFE9] selection:text-[#14573F]">
         {children}
       </body>
     </html>

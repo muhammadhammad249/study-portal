@@ -26,10 +26,16 @@ export function upsertFallbackApplication(userId, data) {
   const record = {
     _id: existing?._id || `app_${key}`,
     userId: key,
-    licenceNumber: data.licenceNumber,
-    preferredLocation: data.preferredLocation,
-    startDate: new Date(data.startDate).toISOString(),
-    endDate: new Date(data.endDate).toISOString(),
+    licenceNumber: data.licenceNumber ?? existing?.licenceNumber ?? "",
+    preferredLocation:
+      data.preferredLocation ?? existing?.preferredLocation ?? "",
+    centres: data.centres ?? existing?.centres ?? [],
+    alertNumbers: data.alertNumbers ?? existing?.alertNumbers ?? [],
+    agreedTerms: data.agreedTerms ?? existing?.agreedTerms ?? false,
+    startDate: new Date(
+      data.startDate ?? existing?.startDate ?? now
+    ).toISOString(),
+    endDate: new Date(data.endDate ?? existing?.endDate ?? now).toISOString(),
     status: existing?.status || "SUBMITTED",
     createdAt: existing?.createdAt || now,
     updatedAt: now,
@@ -64,6 +70,30 @@ export function saveFallbackPayment(userId, data) {
 
 export function getFallbackSession(userId) {
   return getStore().sessions.get(String(userId)) || null;
+}
+
+export function upsertFallbackSession(userId, data) {
+  const key = String(userId);
+  const existing = getStore().sessions.get(key);
+  const now = new Date().toISOString();
+  const record = {
+    _id: existing?._id || `sess_${key}`,
+    userId: key,
+    sessionLabel: data.sessionLabel ?? existing?.sessionLabel ?? "UK Cloud Browser",
+    browserUrl:
+      data.browserUrl ??
+      existing?.browserUrl ??
+      "https://driverpracticaltest.dvsa.gov.uk/application",
+    uniqueToken:
+      data.uniqueToken ??
+      existing?.uniqueToken ??
+      `sb-${Math.random().toString(36).slice(2, 10)}`,
+    status: data.status ?? existing?.status ?? "ACTIVE",
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+  };
+  getStore().sessions.set(key, record);
+  return record;
 }
 
 export function getFallbackSessionByToken(uniqueToken) {
