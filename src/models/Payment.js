@@ -1,43 +1,49 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 const PaymentSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
+      index: true,
     },
     paymentMethod: {
       type: String,
-      enum: ['JAZZCASH', 'EASYPAISA', 'BANK_TRANSFER'],
-      required: [true, 'Payment method is required'],
+      enum: ["JAZZCASH", "EASYPAISA", "BANK_TRANSFER"],
+      required: true,
     },
     amount: {
       type: Number,
-      required: [true, 'Amount is required'],
+      required: true,
+      default: 5000,
     },
     transactionId: {
       type: String,
-      required: [true, 'Transaction ID (TID) is required'],
-      unique: true,
+      required: true,
       trim: true,
     },
     receiptUrl: {
       type: String,
-      required: [true, 'Payment receipt screenshot is required'],
+      required: true,
     },
     status: {
       type: String,
-      enum: ['PENDING', 'APPROVED', 'REJECTED'],
-      default: 'PENDING',
+      enum: ["PENDING", "APPROVED", "REJECTED"],
+      default: "PENDING",
     },
     rejectionReason: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
     },
   },
   { timestamps: true }
 );
 
-export default mongoose.models.Payment || mongoose.model('Payment', PaymentSchema);
+export default mongoose.models.Payment ||
+  mongoose.model("Payment", PaymentSchema);
