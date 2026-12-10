@@ -45,11 +45,15 @@ export default function Navbar({ user }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close menus on route change
+  // Close menus on browser history navigation
   useEffect(() => {
-    setMobileMenuOpen(false);
-    setProfileMenuOpen(false);
-  }, [pathname]);
+    const closeMenus = () => {
+      setMobileMenuOpen(false);
+      setProfileMenuOpen(false);
+    };
+    window.addEventListener("popstate", closeMenus);
+    return () => window.removeEventListener("popstate", closeMenus);
+  }, []);
 
   // Close profile dropdown on outside click or Escape key
   useEffect(() => {

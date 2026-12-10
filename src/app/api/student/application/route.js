@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import {
+  getFallbackPayment,
+  upsertFallbackApplication,
+} from "@/lib/fallbackStore";
 import Application from "@/models/Application";
 import Payment from "@/models/Payment";
 
@@ -14,13 +18,18 @@ export async function POST(request) {
       );
     }
 
-    await connectDB();
+    const db = await connectDB();
 
     // Prevent editing preferences once payment is approved
-    const approvedPayment = await Payment.findOne({
-      userId: currentUser.userId,
-      status: "APPROVED",
-    }).lean();
+    const approvedPayment = db
+      ? await Payment.findOne({
+          userId: currentUser.userId,
+          status: "APPROVED",
+        }).lean()
+      : (() => {
+          const p = getFallbackPayment(currentUser.userId);
+          return p?.status === "APPROVED" ? p : null;
+        })();
 
     if (approvedPayment) {
       return NextResponse.json(
@@ -79,17 +88,24 @@ export async function POST(request) {
     }
 
     // Create new or update existing preferences for this student
-    const application = await Application.findOneAndUpdate(
-      { userId: currentUser.userId },
-      {
-        userId: currentUser.userId,
-        licenceNumber,
-        preferredLocation,
-        startDate,
-        endDate,
-      },
-      { upsert: true, new: true, runValidators: true },
-    ).lean();
+    const application = db
+      ? await Application.findOneAndUpdate(
+          { userId: currentUser.userId },
+          {
+            userId: currentUser.userId,
+            licenceNumber,
+            preferredLocation,
+            startDate,
+            endDate,
+          },
+          { upsert: true, new: true, runValidators: true },
+        ).lean()
+      : upsertFallbackApplication(currentUser.userId, {
+          licenceNumber,
+          preferredLocation,
+          startDate,
+          endDate,
+        });
 
     return NextResponse.json(
       {

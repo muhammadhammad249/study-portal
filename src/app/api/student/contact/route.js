@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { addFallbackSupportMessage } from "@/lib/fallbackStore";
 import SupportMessage from "@/models/SupportMessage";
 
 const ALLOWED_CATEGORIES = [
@@ -41,20 +42,30 @@ export async function POST(request) {
       );
     }
 
-    await connectDB();
+    const db = await connectDB();
 
     const randomCode = Math.floor(100000 + Math.random() * 900000);
     const ticketNumber = `SC-${randomCode}`;
 
-    const created = await SupportMessage.create({
-      userId: currentUser.userId,
-      ticketNumber,
-      fullName: currentUser.fullName || "Student",
-      email: currentUser.email || "",
-      category,
-      subject,
-      message,
-    });
+    const created = db
+      ? await SupportMessage.create({
+          userId: currentUser.userId,
+          ticketNumber,
+          fullName: currentUser.fullName || "Student",
+          email: currentUser.email || "",
+          category,
+          subject,
+          message,
+        })
+      : addFallbackSupportMessage({
+          userId: currentUser.userId,
+          ticketNumber,
+          fullName: currentUser.fullName || "Student",
+          email: currentUser.email || "",
+          category,
+          subject,
+          message,
+        });
 
     return NextResponse.json(
       {

@@ -1,7 +1,9 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 
-const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
+const secretKey = new TextEncoder().encode(
+  process.env.JWT_SECRET || 'student-portal-local-fallback-secret'
+);
 export const COOKIE_NAME = 'portal_auth_token';
 
 export const DEFAULT_STUDENT_USER = {

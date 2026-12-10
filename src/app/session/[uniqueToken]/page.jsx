@@ -2,6 +2,10 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import {
+  getFallbackApplication,
+  getFallbackSessionByToken,
+} from "@/lib/fallbackStore";
 import Session from "@/models/Session";
 import Application from "@/models/Application";
 import CloudBrowserWorkspace from "@/app/(student)/browser/page";
@@ -14,34 +18,45 @@ async function CloudSessionContent({ params }) {
     redirect("/browser");
   }
 
-  await connectDB();
+  const db = await connectDB();
 
-  const sessionDoc = await Session.findOne({ uniqueToken }).lean();
+  let session = null;
+  let application = null;
 
-  if (!sessionDoc) {
-    redirect("/browser");
+  if (db) {
+    const sessionDoc = await Session.findOne({ uniqueToken }).lean();
+
+    if (!sessionDoc) {
+      redirect("/browser");
+    }
+
+    session = JSON.parse(JSON.stringify(sessionDoc));
+
+    // Verify session belongs to logged-in student (or ADMIN)
+    if (
+      String(session.userId) !== String(currentUser.userId) &&
+      currentUser.role !== "ADMIN"
+    ) {
+      redirect("/browser");
+    }
+
+    if (session.status !== "ACTIVE") {
+      redirect("/browser");
+    }
+
+    const applicationDoc = await Application.findOne({
+      userId: session.userId,
+    }).lean();
+    application = applicationDoc
+      ? JSON.parse(JSON.stringify(applicationDoc))
+      : null;
+  } else {
+    session = getFallbackSessionByToken(uniqueToken);
+    if (!session || session.status !== "ACTIVE") {
+      redirect("/browser");
+    }
+    application = getFallbackApplication(session.userId);
   }
-
-  const session = JSON.parse(JSON.stringify(sessionDoc));
-
-  // Verify session belongs to logged-in student (or ADMIN)
-  if (
-    String(session.userId) !== String(currentUser.userId) &&
-    currentUser.role !== "ADMIN"
-  ) {
-    redirect("/browser");
-  }
-
-  if (session.status !== "ACTIVE") {
-    redirect("/browser");
-  }
-
-  const applicationDoc = await Application.findOne({
-    userId: session.userId,
-  }).lean();
-  const application = applicationDoc
-    ? JSON.parse(JSON.stringify(applicationDoc))
-    : null;
 
   const resolvedStreamUrl =
     session.streamUrl ||

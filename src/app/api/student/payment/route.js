@@ -3,6 +3,11 @@ import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import {
+  getFallbackApplication,
+  getFallbackPayment,
+  saveFallbackPayment,
+} from "@/lib/fallbackStore";
 import Application from "@/models/Application";
 import Payment from "@/models/Payment";
 
@@ -24,11 +29,13 @@ export async function POST(request) {
       );
     }
 
-    await connectDB();
+    const db = await connectDB();
 
-    const application = await Application.findOne({
-      userId: currentUser.userId,
-    }).lean();
+    const application = db
+      ? await Application.findOne({
+          userId: currentUser.userId,
+        }).lean()
+      : getFallbackApplication(currentUser.userId);
 
     if (!application) {
       return NextResponse.json(
@@ -38,10 +45,17 @@ export async function POST(request) {
     }
 
     // Check if user already has a PENDING or APPROVED payment
-    const existingActivePayment = await Payment.findOne({
-      userId: currentUser.userId,
-      status: { $in: ["PENDING", "APPROVED"] },
-    }).lean();
+    const existingActivePayment = db
+      ? await Payment.findOne({
+          userId: currentUser.userId,
+          status: { $in: ["PENDING", "APPROVED"] },
+        }).lean()
+      : (() => {
+          const p = getFallbackPayment(currentUser.userId);
+          return p && (p.status === "PENDING" || p.status === "APPROVED")
+            ? p
+            : null;
+        })();
 
     if (existingActivePayment) {
       return NextResponse.json(
@@ -124,29 +138,38 @@ export async function POST(request) {
 
     const receiptUrl = `/uploads/receipts/${fileName}`;
 
-    // If a previous REJECTED record exists for this user, update it so unique userId index never conflicts
-    const rejectedPayment = await Payment.findOne({
-      userId: currentUser.userId,
-      status: "REJECTED",
-    });
-
     let savedPayment;
-    if (rejectedPayment) {
-      rejectedPayment.paymentMethod = paymentMethod;
-      rejectedPayment.amount = amount;
-      rejectedPayment.transactionId = transactionId;
-      rejectedPayment.receiptUrl = receiptUrl;
-      rejectedPayment.status = "PENDING";
-      rejectedPayment.rejectionReason = "";
-      savedPayment = await rejectedPayment.save();
-    } else {
-      savedPayment = await Payment.create({
+    if (db) {
+      // If a previous REJECTED record exists for this user, update it so unique userId index never conflicts
+      const rejectedPayment = await Payment.findOne({
         userId: currentUser.userId,
+        status: "REJECTED",
+      });
+
+      if (rejectedPayment) {
+        rejectedPayment.paymentMethod = paymentMethod;
+        rejectedPayment.amount = amount;
+        rejectedPayment.transactionId = transactionId;
+        rejectedPayment.receiptUrl = receiptUrl;
+        rejectedPayment.status = "PENDING";
+        rejectedPayment.rejectionReason = "";
+        savedPayment = await rejectedPayment.save();
+      } else {
+        savedPayment = await Payment.create({
+          userId: currentUser.userId,
+          paymentMethod,
+          amount,
+          transactionId,
+          receiptUrl,
+          status: "PENDING",
+        });
+      }
+    } else {
+      savedPayment = saveFallbackPayment(currentUser.userId, {
         paymentMethod,
         amount,
         transactionId,
         receiptUrl,
-        status: "PENDING",
       });
     }
 
