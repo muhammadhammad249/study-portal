@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import Session from "@/models/Session";
 import Application from "@/models/Application";
-import CloudBrowserWorkspace from "@/app/browser/CloudBrowserWorkspace";
+import CloudBrowserWorkspace from "@/app/(student)/browser/page";
 
 async function CloudSessionContent({ params }) {
   const { uniqueToken } = await params;
