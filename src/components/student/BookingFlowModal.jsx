@@ -430,6 +430,11 @@ export default function BookingFlowModal({
                           </p>
                           <p className="text-xs text-[#6F746F]">
                             {centre.postcode}
+                            {typeof centre.distanceMiles === "number" && (
+                              <span className="ml-1.5 text-[#14573F] font-medium">
+                                · {centre.distanceMiles} miles away
+                              </span>
+                            )}
                           </p>
                         </div>
                       </div>
