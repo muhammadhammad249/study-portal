@@ -84,6 +84,8 @@ export default function BrowserGatewayClient({ user, application, session }) {
     startDate: application?.startDate || "",
     endDate: application?.endDate || "",
     foundSlot: session?.foundSlot || null,
+    uniqueToken: session?.uniqueToken || "",
+    sharePath: "",
     alertsActive: session?.status === "ACTIVE",
   }));
 
@@ -102,6 +104,8 @@ export default function BrowserGatewayClient({ user, application, session }) {
       startDate: launchedData.startDate || "",
       endDate: launchedData.endDate || "",
       foundSlot: launchedData.foundSlot || null,
+      uniqueToken: launchedData.session?.uniqueToken || "",
+      sharePath: launchedData.sharePath || "",
       alertsActive: true,
     });
     setShowBrowserView(true);
@@ -115,6 +119,8 @@ export default function BrowserGatewayClient({ user, application, session }) {
         startDate={browserState.startDate}
         endDate={browserState.endDate}
         foundSlot={browserState.foundSlot}
+        uniqueToken={browserState.uniqueToken}
+        sharePath={browserState.sharePath}
         alertsActive={browserState.alertsActive}
         onStopAlerts={() => {
           setBrowserState((prev) => ({ ...prev, alertsActive: false }));

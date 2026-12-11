@@ -279,6 +279,7 @@ export default function BookingFlowModal({
           alertNumbers: extraPhones,
           session: sessionData.session || null,
           foundSlot: sessionData.foundSlot || null,
+          sharePath: sessionData.sharePath || "",
         });
       }, 900);
     } catch {

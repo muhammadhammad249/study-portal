@@ -29,6 +29,28 @@ const SessionSchema = new mongoose.Schema(
       enum: ['ACTIVE', 'PAUSED', 'CLOSED'],
       default: 'ACTIVE',
     },
+    centres: {
+      type: [
+        {
+          id: String,
+          name: String,
+          postcode: String,
+        },
+      ],
+      default: [],
+    },
+    startDate: {
+      type: String,
+      default: '',
+    },
+    endDate: {
+      type: String,
+      default: '',
+    },
+    foundSlot: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
   },
   { timestamps: true }
 );

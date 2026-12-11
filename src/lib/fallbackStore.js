@@ -89,6 +89,11 @@ export function upsertFallbackSession(userId, data) {
       existing?.uniqueToken ??
       `sb-${Math.random().toString(36).slice(2, 10)}`,
     status: data.status ?? existing?.status ?? "ACTIVE",
+    centres: data.centres !== undefined ? data.centres : existing?.centres ?? [],
+    startDate:
+      data.startDate !== undefined ? data.startDate : existing?.startDate ?? "",
+    endDate:
+      data.endDate !== undefined ? data.endDate : existing?.endDate ?? "",
     foundSlot: data.foundSlot !== undefined ? data.foundSlot : existing?.foundSlot ?? null,
     createdAt: existing?.createdAt || now,
     updatedAt: now,

@@ -5,6 +5,7 @@ import {
   getFallbackApplication,
   upsertFallbackSession,
 } from "@/lib/fallbackStore";
+import { buildSharePath } from "@/lib/sessionShare";
 import Application from "@/models/Application";
 import Session from "@/models/Session";
 
@@ -115,7 +116,8 @@ export async function POST(request) {
         ? `Watching ${centres.map((c) => c.name).join(", ")}`
         : "UK Cloud Browser";
 
-    const uniqueToken = `sb-${Math.random().toString(36).slice(2, 10)}`;
+    const uniqueToken =
+      body.uniqueToken || `sb-${Math.random().toString(36).slice(2, 10)}`;
     const browserUrl = "https://driverpracticaltest.dvsa.gov.uk/application";
 
     const session = db
@@ -127,6 +129,10 @@ export async function POST(request) {
             browserUrl,
             uniqueToken,
             status: "ACTIVE",
+            centres,
+            startDate: startDate ? String(startDate) : "",
+            endDate: endDate ? String(endDate) : "",
+            foundSlot,
           },
           { upsert: true, new: true, runValidators: true }
         ).lean()
@@ -135,14 +141,26 @@ export async function POST(request) {
           browserUrl,
           uniqueToken,
           status: "ACTIVE",
+          centres,
+          startDate: startDate ? String(startDate) : "",
+          endDate: endDate ? String(endDate) : "",
           foundSlot,
         });
+
+    const sharePath = buildSharePath(session.uniqueToken, {
+      centres,
+      startDate: startDate ? String(startDate) : "",
+      endDate: endDate ? String(endDate) : "",
+      foundSlot,
+      status: session.status,
+    });
 
     return NextResponse.json(
       {
         success: true,
         session: JSON.parse(JSON.stringify(session)),
         foundSlot,
+        sharePath,
       },
       { status: 200 }
     );
